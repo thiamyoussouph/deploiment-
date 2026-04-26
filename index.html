@@ -1,0 +1,940 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Héberger Laravel sur alwaysdata — Tutoriel Complet</title>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600&family=Sora:wght@300;400;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0D0D0F;
+    --surface: #16161A;
+    --border: #252530;
+    --gold: #C49A1A;
+    --gold-light: #E8B820;
+    --gold-dim: rgba(196,154,26,0.12);
+    --text: #E8E8F0;
+    --muted: #7A7A90;
+    --green: #3DDC84;
+    --red: #FF6B6B;
+    --blue: #60A5FA;
+    --code-bg: #0A0A0C;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    font-family: 'Sora', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.7;
+    font-size: 15px;
+  }
+
+  /* HERO */
+  .hero {
+    background: linear-gradient(135deg, #0D0D0F 0%, #111118 60%, #0D0D0F 100%);
+    border-bottom: 1px solid var(--border);
+    padding: 60px 40px 50px;
+    position: relative;
+    overflow: hidden;
+  }
+  .hero::before {
+    content: '';
+    position: absolute;
+    top: -80px; left: -80px;
+    width: 400px; height: 400px;
+    background: radial-gradient(circle, rgba(196,154,26,0.08) 0%, transparent 70%);
+  }
+  .hero-badge {
+    display: inline-block;
+    background: var(--gold-dim);
+    border: 1px solid rgba(196,154,26,0.3);
+    color: var(--gold);
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    padding: 5px 14px;
+    border-radius: 20px;
+    margin-bottom: 20px;
+  }
+  .hero h1 {
+    font-size: clamp(28px, 5vw, 48px);
+    font-weight: 800;
+    line-height: 1.15;
+    margin-bottom: 16px;
+  }
+  .hero h1 span { color: var(--gold); }
+  .hero p {
+    color: var(--muted);
+    font-size: 15px;
+    max-width: 600px;
+    margin-bottom: 30px;
+  }
+  .hero-meta {
+    display: flex;
+    gap: 24px;
+    flex-wrap: wrap;
+  }
+  .meta-item {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 13px;
+    color: var(--muted);
+  }
+  .meta-item .dot {
+    width: 8px; height: 8px;
+    border-radius: 50%;
+    background: var(--gold);
+  }
+
+  /* LAYOUT */
+  .container { max-width: 900px; margin: 0 auto; padding: 0 24px; }
+
+  /* SOMMAIRE */
+  .toc {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-left: 3px solid var(--gold);
+    border-radius: 8px;
+    padding: 28px 32px;
+    margin: 40px auto;
+    max-width: 900px;
+    margin-left: 24px;
+    margin-right: 24px;
+  }
+  @media(min-width: 948px) {
+    .toc { margin-left: auto; margin-right: auto; }
+  }
+  .toc h2 {
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    color: var(--gold);
+    margin-bottom: 16px;
+  }
+  .toc ol {
+    list-style: none;
+    counter-reset: toc;
+    columns: 2;
+    column-gap: 24px;
+  }
+  @media(max-width: 600px) { .toc ol { columns: 1; } }
+  .toc ol li {
+    counter-increment: toc;
+    padding: 5px 0;
+    font-size: 13.5px;
+  }
+  .toc ol li::before {
+    content: counter(toc, decimal-leading-zero) ". ";
+    color: var(--gold);
+    font-weight: 700;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12px;
+  }
+  .toc a { color: var(--text); text-decoration: none; }
+  .toc a:hover { color: var(--gold); }
+
+  /* SECTIONS */
+  .section {
+    padding: 48px 24px;
+    border-bottom: 1px solid var(--border);
+  }
+  @media(min-width: 948px) {
+    .section { padding: 48px; max-width: 948px; margin: 0 auto; }
+  }
+
+  .step-label {
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    color: var(--gold);
+    margin-bottom: 8px;
+  }
+  .section h2 {
+    font-size: 26px;
+    font-weight: 700;
+    margin-bottom: 16px;
+    line-height: 1.3;
+  }
+  .section h3 {
+    font-size: 17px;
+    font-weight: 600;
+    color: var(--gold-light);
+    margin: 28px 0 10px;
+  }
+  .section p { color: #C0C0D0; margin-bottom: 14px; }
+
+  /* CALLOUTS */
+  .callout {
+    border-radius: 8px;
+    padding: 16px 20px;
+    margin: 20px 0;
+    font-size: 14px;
+    display: flex;
+    gap: 12px;
+    align-items: flex-start;
+  }
+  .callout-icon { font-size: 18px; flex-shrink: 0; margin-top: 1px; }
+  .callout.info { background: rgba(96,165,250,0.08); border: 1px solid rgba(96,165,250,0.2); }
+  .callout.info .callout-icon::before { content: 'ℹ️'; }
+  .callout.warning { background: rgba(251,191,36,0.08); border: 1px solid rgba(251,191,36,0.25); }
+  .callout.warning .callout-icon::before { content: '⚠️'; }
+  .callout.success { background: rgba(61,220,132,0.08); border: 1px solid rgba(61,220,132,0.2); }
+  .callout.success .callout-icon::before { content: '✅'; }
+  .callout.tip { background: var(--gold-dim); border: 1px solid rgba(196,154,26,0.25); }
+  .callout.tip .callout-icon::before { content: '💡'; }
+  .callout p { color: var(--text); margin: 0; }
+
+  /* CODE BLOCKS */
+  .code-block {
+    background: var(--code-bg);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    overflow: hidden;
+    margin: 16px 0;
+  }
+  .code-header {
+    background: #111115;
+    border-bottom: 1px solid var(--border);
+    padding: 10px 16px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .code-lang {
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    color: var(--gold);
+    font-family: 'JetBrains Mono', monospace;
+  }
+  .code-dots { display: flex; gap: 6px; }
+  .code-dots span {
+    width: 10px; height: 10px;
+    border-radius: 50%;
+  }
+  .code-dots span:nth-child(1) { background: #FF5F57; }
+  .code-dots span:nth-child(2) { background: #FFBD2E; }
+  .code-dots span:nth-child(3) { background: #28C840; }
+  pre {
+    padding: 20px;
+    overflow-x: auto;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 13px;
+    line-height: 1.7;
+  }
+  code { font-family: 'JetBrains Mono', monospace; }
+  p code, li code {
+    background: rgba(196,154,26,0.1);
+    border: 1px solid rgba(196,154,26,0.2);
+    color: var(--gold-light);
+    padding: 2px 7px;
+    border-radius: 4px;
+    font-size: 12.5px;
+  }
+
+  /* SYNTAX COLORS */
+  .c-comment { color: #555570; }
+  .c-cmd { color: #3DDC84; }
+  .c-string { color: #E8B820; }
+  .c-key { color: #60A5FA; }
+  .c-val { color: #C084FC; }
+  .c-prompt { color: var(--muted); user-select: none; }
+
+  /* STEPS NUMBERED */
+  .steps { list-style: none; counter-reset: steps; margin: 20px 0; }
+  .steps li {
+    counter-increment: steps;
+    padding: 14px 0 14px 52px;
+    position: relative;
+    border-bottom: 1px solid rgba(255,255,255,0.04);
+    color: #C0C0D0;
+  }
+  .steps li:last-child { border: none; }
+  .steps li::before {
+    content: counter(steps);
+    position: absolute;
+    left: 0;
+    top: 14px;
+    width: 30px; height: 30px;
+    background: var(--gold-dim);
+    border: 1px solid rgba(196,154,26,0.3);
+    color: var(--gold);
+    font-size: 12px;
+    font-weight: 700;
+    font-family: 'JetBrains Mono', monospace;
+    border-radius: 6px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  /* GRID CARDS */
+  .cards {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 16px;
+    margin: 20px 0;
+  }
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 20px;
+  }
+  .card-icon { font-size: 24px; margin-bottom: 10px; }
+  .card h4 { font-size: 14px; font-weight: 600; margin-bottom: 6px; }
+  .card p { font-size: 13px; color: var(--muted); margin: 0; }
+
+  /* FILE TREE */
+  .file-tree {
+    background: var(--code-bg);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 20px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 13px;
+    line-height: 2;
+  }
+  .tree-folder { color: var(--blue); }
+  .tree-file { color: var(--text); }
+  .tree-important { color: var(--gold); font-weight: 600; }
+  .tree-muted { color: var(--muted); }
+
+  /* TABLE */
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 16px 0;
+    font-size: 14px;
+  }
+  th {
+    background: var(--surface);
+    color: var(--gold);
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+    padding: 12px 16px;
+    text-align: left;
+    border-bottom: 2px solid var(--border);
+  }
+  td {
+    padding: 12px 16px;
+    border-bottom: 1px solid var(--border);
+    color: #C0C0D0;
+  }
+  tr:last-child td { border: none; }
+  tr:hover td { background: rgba(255,255,255,0.02); }
+
+  /* FOOTER */
+  footer {
+    text-align: center;
+    padding: 40px 24px;
+    color: var(--muted);
+    font-size: 13px;
+    border-top: 1px solid var(--border);
+  }
+  footer strong { color: var(--gold); }
+</style>
+</head>
+<body>
+
+<!-- HERO -->
+<div class="hero">
+  <div class="container">
+    <div class="hero-badge">Active Solution — Formation Web</div>
+    <h1>Héberger une app <span>Laravel</span><br>sur alwaysdata</h1>
+    <p>Tutoriel complet pas-à-pas : de la création du compte jusqu'au déploiement en production avec SSH, MySQL et domaine personnalisé.</p>
+    <div class="hero-meta">
+      <div class="meta-item"><span class="dot"></span> Laravel 11+</div>
+      <div class="meta-item"><span class="dot"></span> Niveau intermédiaire</div>
+      <div class="meta-item"><span class="dot"></span> ~45 min</div>
+      <div class="meta-item"><span class="dot"></span> SSH · MySQL · Git</div>
+    </div>
+  </div>
+</div>
+
+<!-- SOMMAIRE -->
+<div class="toc">
+  <h2>📋 Sommaire</h2>
+  <ol>
+    <li><a href="#intro">Pourquoi alwaysdata ?</a></li>
+    <li><a href="#compte">Créer un compte</a></li>
+    <li><a href="#ssh">Configurer l'accès SSH</a></li>
+    <li><a href="#mysql">Créer la base de données</a></li>
+    <li><a href="#php">Choisir la version de PHP</a></li>
+    <li><a href="#git">Déployer avec Git</a></li>
+    <li><a href="#env">Configurer le fichier .env</a></li>
+    <li><a href="#composer">Installer Composer & dépendances</a></li>
+    <li><a href="#artisan">Lancer les commandes Artisan</a></li>
+    <li><a href="#vhost">Configurer le Virtual Host</a></li>
+    <li><a href="#permissions">Permissions & storage</a></li>
+    <li><a href="#domaine">Domaine & HTTPS</a></li>
+    <li><a href="#cron">Scheduler & Queues</a></li>
+    <li><a href="#debug">Dépannage courant</a></li>
+  </ol>
+</div>
+
+<!-- SECTION 1 : INTRO -->
+<div class="section" id="intro">
+  <div class="step-label">Introduction</div>
+  <h2>01 — Pourquoi choisir alwaysdata ?</h2>
+  <p>alwaysdata est un hébergeur français qui offre un environnement proche d'un VPS sans la complexité de l'administration serveur. Parfait pour déployer des apps Laravel en production ou en staging.</p>
+
+  <div class="cards">
+    <div class="card">
+      <div class="card-icon">🐚</div>
+      <h4>Accès SSH complet</h4>
+      <p>Terminal, Composer, Artisan — tout est accessible comme sur un serveur réel.</p>
+    </div>
+    <div class="card">
+      <div class="card-icon">🗄️</div>
+      <h4>Multi-base de données</h4>
+      <p>MySQL, PostgreSQL, MongoDB, Redis — au choix.</p>
+    </div>
+    <div class="card">
+      <div class="card-icon">🆓</div>
+      <h4>Plan gratuit</h4>
+      <p>100 Mo gratuits. Idéal pour tester et apprendre sans frais.</p>
+    </div>
+    <div class="card">
+      <div class="card-icon">🔒</div>
+      <h4>HTTPS automatique</h4>
+      <p>Certificat Let's Encrypt inclus, activable en un clic.</p>
+    </div>
+  </div>
+
+  <div class="callout tip">
+    <div class="callout-icon"></div>
+    <p>Le plan gratuit est suffisant pour ce tutoriel. Pas besoin de carte bancaire pour commencer.</p>
+  </div>
+</div>
+
+<!-- SECTION 2 : COMPTE -->
+<div class="section" id="compte">
+  <div class="step-label">Étape 1</div>
+  <h2>02 — Créer votre compte alwaysdata</h2>
+
+  <ol class="steps">
+    <li>Rendez-vous sur <strong>alwaysdata.com</strong> et cliquez sur <strong>"Essai gratuit"</strong>.</li>
+    <li>Renseignez votre email, choisissez un <strong>nom de compte</strong> (ex: <code>monprojet</code>). Ce nom sera votre sous-domaine : <code>monprojet.alwaysdata.net</code>.</li>
+    <li>Validez votre email via le lien de confirmation reçu.</li>
+    <li>Connectez-vous au panel d'administration : <strong>admin.alwaysdata.com</strong></li>
+  </ol>
+
+  <div class="callout info">
+    <div class="callout-icon"></div>
+    <p>Le nom de compte est définitif. Choisissez quelque chose de professionnel si vous comptez utiliser le sous-domaine alwaysdata.net en production.</p>
+  </div>
+</div>
+
+<!-- SECTION 3 : SSH -->
+<div class="section" id="ssh">
+  <div class="step-label">Étape 2</div>
+  <h2>03 — Configurer l'accès SSH</h2>
+  <p>L'accès SSH est indispensable pour lancer Composer et les commandes Artisan. Configurez-le en premier.</p>
+
+  <h3>3.1 — Activer SSH et définir un mot de passe</h3>
+  <ol class="steps">
+    <li>Dans le panel, allez dans <strong>Accès distant → SSH</strong>.</li>
+    <li>Cliquez sur votre compte et définissez un <strong>mot de passe SSH</strong>.</li>
+    <li>Notez vos identifiants : login = <code>nom_compte</code>, serveur = <code>ssh-nom_compte.alwaysdata.net</code></li>
+  </ol>
+
+  <h3>3.2 — Se connecter via SSH</h3>
+  <p>Depuis votre terminal (Windows PowerShell, macOS Terminal ou Git Bash) :</p>
+
+  <div class="code-block">
+    <div class="code-header">
+      <span class="code-lang">Bash — Terminal local</span>
+      <div class="code-dots"><span></span><span></span><span></span></div>
+    </div>
+    <pre><span class="c-prompt">$</span> <span class="c-cmd">ssh</span> nom_compte@ssh-nom_compte.alwaysdata.net</pre>
+  </div>
+
+  <p>Entrez votre mot de passe quand il est demandé. Vous êtes maintenant sur le serveur alwaysdata.</p>
+
+  <h3>3.3 — (Optionnel) Clé SSH pour éviter le mot de passe</h3>
+  <p>Sur votre machine locale, générez une clé SSH si vous n'en avez pas :</p>
+
+  <div class="code-block">
+    <div class="code-header">
+      <span class="code-lang">Bash — Génération clé SSH</span>
+      <div class="code-dots"><span></span><span></span><span></span></div>
+    </div>
+    <pre><span class="c-comment"># Générer la clé</span>
+<span class="c-prompt">$</span> <span class="c-cmd">ssh-keygen</span> -t ed25519 -C <span class="c-string">"votre@email.com"</span>
+
+<span class="c-comment"># Afficher la clé publique (copier le résultat)</span>
+<span class="c-prompt">$</span> <span class="c-cmd">cat</span> ~/.ssh/id_ed25519.pub</pre>
+  </div>
+
+  <p>Collez ensuite cette clé dans : <strong>Accès distant → SSH → Clés autorisées</strong> dans le panel alwaysdata.</p>
+</div>
+
+<!-- SECTION 4 : MYSQL -->
+<div class="section" id="mysql">
+  <div class="step-label">Étape 3</div>
+  <h2>04 — Créer la base de données MySQL</h2>
+
+  <ol class="steps">
+    <li>Dans le panel, allez dans <strong>Bases de données → MySQL</strong>.</li>
+    <li>Cliquez sur <strong>"Ajouter une base de données"</strong>.</li>
+    <li>Donnez-lui un nom, par exemple : <code>nom_compte_laravel</code></li>
+    <li>Allez ensuite dans <strong>Bases de données → Utilisateurs MySQL</strong> et créez un utilisateur avec un mot de passe fort.</li>
+    <li>Associez cet utilisateur à la base de données avec les droits <strong>ALL PRIVILEGES</strong>.</li>
+  </ol>
+
+  <div class="callout warning">
+    <div class="callout-icon"></div>
+    <p>Notez bien ces 4 informations — vous en aurez besoin dans le <code>.env</code> :<br>
+    <strong>DB_HOST</strong>, <strong>DB_DATABASE</strong>, <strong>DB_USERNAME</strong>, <strong>DB_PASSWORD</strong></p>
+  </div>
+
+  <h3>Trouver le DB_HOST</h3>
+  <p>Le host MySQL sur alwaysdata est toujours de la forme :</p>
+  <div class="code-block">
+    <div class="code-header">
+      <span class="code-lang">Info</span>
+      <div class="code-dots"><span></span><span></span><span></span></div>
+    </div>
+    <pre><span class="c-key">DB_HOST</span>=<span class="c-string">mysql-nom_compte.alwaysdata.net</span></pre>
+  </div>
+</div>
+
+<!-- SECTION 5 : PHP -->
+<div class="section" id="php">
+  <div class="step-label">Étape 4</div>
+  <h2>05 — Choisir la version de PHP</h2>
+  <p>Laravel 11 requiert PHP 8.2 minimum. Vérifiez et configurez la version PHP sur alwaysdata.</p>
+
+  <ol class="steps">
+    <li>Dans le panel, allez dans <strong>Environnement → PHP</strong>.</li>
+    <li>Sélectionnez la version <strong>8.2</strong> ou <strong>8.3</strong>.</li>
+    <li>Sauvegardez. La version est appliquée immédiatement.</li>
+  </ol>
+
+  <p>Vérifiez aussi en SSH :</p>
+  <div class="code-block">
+    <div class="code-header">
+      <span class="code-lang">SSH</span>
+      <div class="code-dots"><span></span><span></span><span></span></div>
+    </div>
+    <pre><span class="c-prompt">$</span> <span class="c-cmd">php</span> --version
+<span class="c-comment"># PHP 8.3.x (cli)</span></pre>
+  </div>
+
+  <table>
+    <thead>
+      <tr><th>Laravel</th><th>PHP minimum</th><th>PHP recommandé</th></tr>
+    </thead>
+    <tbody>
+      <tr><td>Laravel 10</td><td>8.1</td><td>8.2</td></tr>
+      <tr><td>Laravel 11</td><td>8.2</td><td>8.3</td></tr>
+      <tr><td>Laravel 12</td><td>8.2</td><td>8.3</td></tr>
+    </tbody>
+  </table>
+</div>
+
+<!-- SECTION 6 : GIT -->
+<div class="section" id="git">
+  <div class="step-label">Étape 5</div>
+  <h2>06 — Déployer votre projet avec Git</h2>
+  <p>La méthode recommandée est de cloner votre dépôt Git directement sur le serveur via SSH.</p>
+
+  <h3>Méthode A — Depuis GitHub / GitLab (recommandé)</h3>
+  <ol class="steps">
+    <li>Connectez-vous en SSH sur le serveur alwaysdata.</li>
+    <li>Naviguez dans le dossier <code>www</code> (racine par défaut).</li>
+    <li>Clonez votre projet.</li>
+  </ol>
+
+  <div class="code-block">
+    <div class="code-header">
+      <span class="code-lang">SSH — Sur le serveur alwaysdata</span>
+      <div class="code-dots"><span></span><span></span><span></span></div>
+    </div>
+    <pre><span class="c-comment"># Aller dans le répertoire home</span>
+<span class="c-prompt">$</span> <span class="c-cmd">cd</span> ~
+
+<span class="c-comment"># Cloner le projet (remplacez l'URL)</span>
+<span class="c-prompt">$</span> <span class="c-cmd">git clone</span> https://github.com/votre-user/mon-projet.git
+
+<span class="c-comment"># Ou si dépôt privé avec token</span>
+<span class="c-prompt">$</span> <span class="c-cmd">git clone</span> https://TOKEN@github.com/votre-user/mon-projet.git
+
+<span class="c-comment"># Entrer dans le dossier</span>
+<span class="c-prompt">$</span> <span class="c-cmd">cd</span> mon-projet</pre>
+  </div>
+
+  <h3>Structure attendue du projet</h3>
+  <div class="file-tree">
+    <span class="tree-folder">mon-projet/</span><br>
+    &nbsp;&nbsp;<span class="tree-folder">├── app/</span><br>
+    &nbsp;&nbsp;<span class="tree-folder">├── bootstrap/</span><br>
+    &nbsp;&nbsp;<span class="tree-folder">├── config/</span><br>
+    &nbsp;&nbsp;<span class="tree-folder">├── database/</span><br>
+    &nbsp;&nbsp;<span class="tree-folder">├── public/</span>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="tree-muted">← Le seul dossier accessible depuis le web</span><br>
+    &nbsp;&nbsp;<span class="tree-folder">├── resources/</span><br>
+    &nbsp;&nbsp;<span class="tree-folder">├── routes/</span><br>
+    &nbsp;&nbsp;<span class="tree-folder">├── storage/</span><br>
+    &nbsp;&nbsp;<span class="tree-folder">├── vendor/</span>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="tree-muted">← Généré par Composer (ne pas versionner)</span><br>
+    &nbsp;&nbsp;<span class="tree-important">├── .env</span>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="tree-muted">← À créer manuellement sur le serveur</span><br>
+    &nbsp;&nbsp;<span class="tree-file">└── composer.json</span>
+  </div>
+
+  <div class="callout warning">
+    <div class="callout-icon"></div>
+    <p>Le fichier <code>.env</code> ne doit <strong>jamais</strong> être dans votre dépôt Git. Vérifiez que votre <code>.gitignore</code> contient bien <code>.env</code>.</p>
+  </div>
+
+  <h3>Méthode B — Upload FTP (si pas de Git)</h3>
+  <p>Utilisez FileZilla avec les infos FTP disponibles dans <strong>Accès distant → FTP</strong>. Uploadez le projet dans votre répertoire home, sauf le dossier <code>vendor/</code> (il sera généré par Composer).</p>
+</div>
+
+<!-- SECTION 7 : ENV -->
+<div class="section" id="env">
+  <div class="step-label">Étape 6</div>
+  <h2>07 — Configurer le fichier .env</h2>
+  <p>Créez le fichier <code>.env</code> directement sur le serveur :</p>
+
+  <div class="code-block">
+    <div class="code-header">
+      <span class="code-lang">SSH</span>
+      <div class="code-dots"><span></span><span></span><span></span></div>
+    </div>
+    <pre><span class="c-comment"># Copier le fichier exemple</span>
+<span class="c-prompt">$</span> <span class="c-cmd">cp</span> .env.example .env
+
+<span class="c-comment"># Éditer avec nano</span>
+<span class="c-prompt">$</span> <span class="c-cmd">nano</span> .env</pre>
+  </div>
+
+  <p>Voici un exemple de configuration <code>.env</code> pour alwaysdata :</p>
+
+  <div class="code-block">
+    <div class="code-header">
+      <span class="code-lang">.env — Configuration alwaysdata</span>
+      <div class="code-dots"><span></span><span></span><span></span></div>
+    </div>
+    <pre><span class="c-key">APP_NAME</span>=<span class="c-string">"Mon Application"</span>
+<span class="c-key">APP_ENV</span>=<span class="c-val">production</span>
+<span class="c-key">APP_DEBUG</span>=<span class="c-val">false</span>
+<span class="c-key">APP_URL</span>=<span class="c-string">https://monprojet.alwaysdata.net</span>
+
+<span class="c-key">LOG_CHANNEL</span>=<span class="c-val">stack</span>
+<span class="c-key">LOG_LEVEL</span>=<span class="c-val">error</span>
+
+<span class="c-comment"># Base de données MySQL</span>
+<span class="c-key">DB_CONNECTION</span>=<span class="c-val">mysql</span>
+<span class="c-key">DB_HOST</span>=<span class="c-string">mysql-nom_compte.alwaysdata.net</span>
+<span class="c-key">DB_PORT</span>=<span class="c-val">3306</span>
+<span class="c-key">DB_DATABASE</span>=<span class="c-string">nom_compte_laravel</span>
+<span class="c-key">DB_USERNAME</span>=<span class="c-string">nom_compte</span>
+<span class="c-key">DB_PASSWORD</span>=<span class="c-string">votre_mot_de_passe</span>
+
+<span class="c-comment"># Cache & Sessions</span>
+<span class="c-key">CACHE_STORE</span>=<span class="c-val">file</span>
+<span class="c-key">SESSION_DRIVER</span>=<span class="c-val">file</span>
+<span class="c-key">QUEUE_CONNECTION</span>=<span class="c-val">sync</span></pre>
+  </div>
+
+  <p>Sauvegardez avec <strong>Ctrl+O</strong> puis quittez avec <strong>Ctrl+X</strong>.</p>
+
+  <div class="callout tip">
+    <div class="callout-icon"></div>
+    <p>En production, mettez toujours <code>APP_DEBUG=false</code>. Si <code>APP_DEBUG=true</code>, vos erreurs (et potentiellement vos secrets) seront visibles par tous les visiteurs.</p>
+  </div>
+</div>
+
+<!-- SECTION 8 : COMPOSER -->
+<div class="section" id="composer">
+  <div class="step-label">Étape 7</div>
+  <h2>08 — Installer Composer & les dépendances</h2>
+
+  <p>Composer est disponible sur alwaysdata. Vérifiez d'abord :</p>
+
+  <div class="code-block">
+    <div class="code-header">
+      <span class="code-lang">SSH</span>
+      <div class="code-dots"><span></span><span></span><span></span></div>
+    </div>
+    <pre><span class="c-prompt">$</span> <span class="c-cmd">composer</span> --version
+<span class="c-comment"># Composer version 2.x.x</span></pre>
+  </div>
+
+  <p>Installez les dépendances du projet (sans les outils de dev) :</p>
+
+  <div class="code-block">
+    <div class="code-header">
+      <span class="code-lang">SSH — Dans le dossier du projet</span>
+      <div class="code-dots"><span></span><span></span><span></span></div>
+    </div>
+    <pre><span class="c-prompt">$</span> <span class="c-cmd">composer install</span> --optimize-autoloader --no-dev</pre>
+  </div>
+
+  <div class="callout info">
+    <div class="callout-icon"></div>
+    <p><code>--no-dev</code> exclut les dépendances de développement (PHPUnit, etc.) pour alléger l'installation en production. <code>--optimize-autoloader</code> accélère le chargement des classes.</p>
+  </div>
+</div>
+
+<!-- SECTION 9 : ARTISAN -->
+<div class="section" id="artisan">
+  <div class="step-label">Étape 8</div>
+  <h2>09 — Lancer les commandes Artisan</h2>
+
+  <p>Une fois Composer terminé, lancez les commandes suivantes dans l'ordre :</p>
+
+  <div class="code-block">
+    <div class="code-header">
+      <span class="code-lang">SSH — Commandes Artisan</span>
+      <div class="code-dots"><span></span><span></span><span></span></div>
+    </div>
+    <pre><span class="c-comment"># 1. Générer la clé d'application (obligatoire)</span>
+<span class="c-prompt">$</span> <span class="c-cmd">php artisan key:generate</span>
+
+<span class="c-comment"># 2. Lancer les migrations</span>
+<span class="c-prompt">$</span> <span class="c-cmd">php artisan migrate</span> --force
+
+<span class="c-comment"># 3. (Si vous avez des seeders)</span>
+<span class="c-prompt">$</span> <span class="c-cmd">php artisan db:seed</span> --force
+
+<span class="c-comment"># 4. Optimiser pour la production</span>
+<span class="c-prompt">$</span> <span class="c-cmd">php artisan config:cache</span>
+<span class="c-prompt">$</span> <span class="c-cmd">php artisan route:cache</span>
+<span class="c-prompt">$</span> <span class="c-cmd">php artisan view:cache</span>
+
+<span class="c-comment"># 5. Créer le lien symbolique pour le storage</span>
+<span class="c-prompt">$</span> <span class="c-cmd">php artisan storage:link</span></pre>
+  </div>
+
+  <div class="callout warning">
+    <div class="callout-icon"></div>
+    <p>Si vous modifiez votre <code>.env</code> après avoir lancé <code>config:cache</code>, vous devez relancer <code>php artisan config:clear</code> suivi de <code>php artisan config:cache</code> pour que les changements soient pris en compte.</p>
+  </div>
+</div>
+
+<!-- SECTION 10 : VHOST -->
+<div class="section" id="vhost">
+  <div class="step-label">Étape 9</div>
+  <h2>10 — Configurer le Virtual Host</h2>
+  <p>C'est l'étape la plus critique. Le point d'entrée de Laravel est le dossier <code>public/</code>, pas la racine du projet.</p>
+
+  <ol class="steps">
+    <li>Dans le panel alwaysdata, allez dans <strong>Web → Sites</strong>.</li>
+    <li>Cliquez sur votre site (ou ajoutez-en un nouveau).</li>
+    <li>Dans le champ <strong>Chemin (Path / Root)</strong>, indiquez le chemin vers le dossier <code>public</code> de votre projet.</li>
+    <li>Sauvegardez et attendez quelques secondes.</li>
+  </ol>
+
+  <h3>Exemple de configuration</h3>
+  <table>
+    <thead>
+      <tr><th>Champ</th><th>Valeur</th></tr>
+    </thead>
+    <tbody>
+      <tr><td>Adresses</td><td><code>monprojet.alwaysdata.net</code></td></tr>
+      <tr><td>Chemin (Root)</td><td><code>/home/nom_compte/mon-projet/public</code></td></tr>
+      <tr><td>Type</td><td>Apache / PHP</td></tr>
+    </tbody>
+  </table>
+
+  <div class="callout warning">
+    <div class="callout-icon"></div>
+    <p>Une erreur classique : pointer vers <code>/home/nom_compte/mon-projet/</code> au lieu de <code>/home/nom_compte/mon-projet/<strong>public</strong>/</code>. Le dossier <code>public/</code> est obligatoire pour que Laravel fonctionne.</p>
+  </div>
+
+  <h3>Vérifier le .htaccess</h3>
+  <p>Laravel inclut un fichier <code>public/.htaccess</code> qui redirige toutes les requêtes vers <code>index.php</code>. Vérifiez qu'il est bien présent :</p>
+
+  <div class="code-block">
+    <div class="code-header">
+      <span class="code-lang">SSH</span>
+      <div class="code-dots"><span></span><span></span><span></span></div>
+    </div>
+    <pre><span class="c-prompt">$</span> <span class="c-cmd">cat</span> public/.htaccess
+<span class="c-comment"># Vous devez voir : RewriteEngine On, RewriteRule, etc.</span></pre>
+  </div>
+</div>
+
+<!-- SECTION 11 : PERMISSIONS -->
+<div class="section" id="permissions">
+  <div class="step-label">Étape 10</div>
+  <h2>11 — Permissions & storage</h2>
+  <p>Laravel doit pouvoir écrire dans les dossiers <code>storage/</code> et <code>bootstrap/cache/</code>.</p>
+
+  <div class="code-block">
+    <div class="code-header">
+      <span class="code-lang">SSH</span>
+      <div class="code-dots"><span></span><span></span><span></span></div>
+    </div>
+    <pre><span class="c-comment"># Donner les droits d'écriture au serveur web</span>
+<span class="c-prompt">$</span> <span class="c-cmd">chmod</span> -R 775 storage bootstrap/cache
+
+<span class="c-comment"># Vérifier les logs Laravel</span>
+<span class="c-prompt">$</span> <span class="c-cmd">tail</span> -f storage/logs/laravel.log</pre>
+  </div>
+
+  <div class="callout success">
+    <div class="callout-icon"></div>
+    <p>Sur alwaysdata, l'utilisateur qui exécute PHP et votre utilisateur SSH sont souvent les mêmes, donc les permissions 775 suffisent généralement.</p>
+  </div>
+</div>
+
+<!-- SECTION 12 : DOMAINE -->
+<div class="section" id="domaine">
+  <div class="step-label">Étape 11</div>
+  <h2>12 — Domaine personnalisé & HTTPS</h2>
+
+  <h3>Utiliser le sous-domaine alwaysdata (gratuit)</h3>
+  <p>Sans rien faire, votre site est déjà accessible sur : <code>https://nom_compte.alwaysdata.net</code></p>
+
+  <h3>Ajouter votre propre domaine</h3>
+  <ol class="steps">
+    <li>Achetez votre domaine chez un registrar (OVH, Gandi, Namecheap...).</li>
+    <li>Dans alwaysdata → <strong>Domaines</strong>, ajoutez votre domaine.</li>
+    <li>Chez votre registrar, configurez les DNS en pointant vers alwaysdata. Vous trouverez les nameservers ou l'IP dans le panel.</li>
+    <li>Dans <strong>Web → Sites</strong>, ajoutez votre domaine comme adresse du site.</li>
+    <li>Attendez la propagation DNS (5 min à 24h).</li>
+  </ol>
+
+  <h3>Activer HTTPS (Let's Encrypt)</h3>
+  <ol class="steps">
+    <li>Dans <strong>Web → Sites</strong>, cliquez sur votre site.</li>
+    <li>Cochez <strong>"Forcer HTTPS"</strong> ou activez <strong>Let's Encrypt</strong>.</li>
+    <li>Sauvegardez. Le certificat est généré automatiquement.</li>
+  </ol>
+
+  <div class="callout tip">
+    <div class="callout-icon"></div>
+    <p>N'oubliez pas de mettre à jour votre <code>.env</code> avec la nouvelle URL : <code>APP_URL=https://votredomaine.com</code>, puis relancez <code>php artisan config:cache</code>.</p>
+  </div>
+</div>
+
+<!-- SECTION 13 : CRON -->
+<div class="section" id="cron">
+  <div class="step-label">Étape 12</div>
+  <h2>13 — Scheduler Laravel & Queues</h2>
+
+  <h3>Activer le Scheduler (tâches planifiées)</h3>
+  <p>Pour que les <code>Schedule::command()</code> de Laravel fonctionnent, ajoutez un cron job qui tourne chaque minute.</p>
+
+  <ol class="steps">
+    <li>Dans le panel, allez dans <strong>Avancé → Tâches planifiées (Cron)</strong>.</li>
+    <li>Ajoutez une nouvelle tâche cron.</li>
+  </ol>
+
+  <div class="code-block">
+    <div class="code-header">
+      <span class="code-lang">Cron Job — alwaysdata</span>
+      <div class="code-dots"><span></span><span></span><span></span></div>
+    </div>
+    <pre><span class="c-comment"># Expression cron (toutes les minutes)</span>
+<span class="c-val">* * * * *</span>
+
+<span class="c-comment"># Commande</span>
+<span class="c-cmd">php</span> /home/nom_compte/mon-projet/artisan schedule:run >> /dev/null 2>&1</pre>
+  </div>
+
+  <h3>Queues (Workers)</h3>
+  <p>Pour les queues Laravel, configurez un processus persistant dans <strong>Avancé → Processus</strong> :</p>
+
+  <div class="code-block">
+    <div class="code-header">
+      <span class="code-lang">Commande du processus</span>
+      <div class="code-dots"><span></span><span></span><span></span></div>
+    </div>
+    <pre><span class="c-cmd">php</span> /home/nom_compte/mon-projet/artisan queue:work --sleep=3 --tries=3</pre>
+  </div>
+
+  <div class="callout info">
+    <div class="callout-icon"></div>
+    <p>Si vous débutez, laissez <code>QUEUE_CONNECTION=sync</code> dans le <code>.env</code>. Les jobs seront exécutés immédiatement sans queue worker.</p>
+  </div>
+</div>
+
+<!-- SECTION 14 : DEBUG -->
+<div class="section" id="debug">
+  <div class="step-label">Bonus</div>
+  <h2>14 — Dépannage courant</h2>
+
+  <h3>Erreur 500 au chargement</h3>
+  <div class="code-block">
+    <div class="code-header">
+      <span class="code-lang">SSH — Voir les logs Laravel</span>
+      <div class="code-dots"><span></span><span></span><span></span></div>
+    </div>
+    <pre><span class="c-prompt">$</span> <span class="c-cmd">tail</span> -n 50 storage/logs/laravel.log</pre>
+  </div>
+
+  <h3>Page blanche</h3>
+  <ol class="steps">
+    <li>Vérifiez que le virtual host pointe vers <code>/public</code></li>
+    <li>Vérifiez que <code>php artisan key:generate</code> a bien été lancé</li>
+    <li>Vérifiez les permissions de <code>storage/</code></li>
+  </ol>
+
+  <h3>Erreur de migration / connexion DB</h3>
+  <div class="code-block">
+    <div class="code-header">
+      <span class="code-lang">SSH — Test connexion DB</span>
+      <div class="code-dots"><span></span><span></span><span></span></div>
+    </div>
+    <pre><span class="c-prompt">$</span> <span class="c-cmd">php artisan tinker</span>
+<span class="c-comment"># Dans tinker :</span>
+>>> <span class="c-cmd">DB::connection()->getPdo();</span>
+<span class="c-comment"># Si pas d'exception → connexion OK</span></pre>
+  </div>
+
+  <h3>Mise à jour du projet (re-deploy)</h3>
+  <div class="code-block">
+    <div class="code-header">
+      <span class="code-lang">SSH — Script de mise à jour</span>
+      <div class="code-dots"><span></span><span></span><span></span></div>
+    </div>
+    <pre><span class="c-comment"># Récupérer les nouvelles modifications</span>
+<span class="c-prompt">$</span> <span class="c-cmd">git pull</span> origin main
+
+<span class="c-comment"># Mettre à jour les dépendances</span>
+<span class="c-prompt">$</span> <span class="c-cmd">composer install</span> --optimize-autoloader --no-dev
+
+<span class="c-comment"># Lancer les nouvelles migrations</span>
+<span class="c-prompt">$</span> <span class="c-cmd">php artisan migrate</span> --force
+
+<span class="c-comment"># Vider et reconstruire les caches</span>
+<span class="c-prompt">$</span> <span class="c-cmd">php artisan optimize:clear</span>
+<span class="c-prompt">$</span> <span class="c-cmd">php artisan config:cache</span>
+<span class="c-prompt">$</span> <span class="c-cmd">php artisan route:cache</span>
+<span class="c-prompt">$</span> <span class="c-cmd">php artisan view:cache</span></pre>
+  </div>
+
+  <table>
+    <thead>
+      <tr><th>Problème</th><th>Cause probable</th><th>Solution</th></tr>
+    </thead>
+    <tbody>
+      <tr><td>Erreur 500</td><td>APP_KEY manquante</td><td><code>php artisan key:generate</code></td></tr>
+      <tr><td>Page blanche</td><td>Root mal configuré</td><td>Pointer vers <code>/public</code></td></tr>
+      <tr><td>SQLSTATE connexion</td><td>Mauvais DB_HOST</td><td>Utiliser <code>mysql-nom_compte.alwaysdata.net</code></td></tr>
+      <tr><td>Erreur 403</td><td>Permissions storage</td><td><code>chmod -R 775 storage</code></td></tr>
+      <tr><td>Routes 404</td><td>.htaccess absent</td><td>Vérifier <code>public/.htaccess</code></td></tr>
+      <tr><td>Config pas à jour</td><td>Cache non vidé</td><td><code>php artisan config:clear</code></td></tr>
+    </tbody>
+  </table>
+</div>
+
+<footer>
+  <p>Tutoriel rédigé par <strong>Active Solution</strong> — Dakar, Sénégal</p>
+  <p style="margin-top:8px; font-size:12px;">Formation Développement Web · Laravel · alwaysdata</p>
+</footer>
+
+</body>
+</html>
